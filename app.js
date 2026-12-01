@@ -8,8 +8,30 @@ import {
   cartLines, cartCount, cartTotals, maintenanceFor, orderReference, translator, normalize,
 } from './core.js';
 
-const REPO_URL = 'https://github.com/wizard9502/mecanolink';
+const REPO_URL = 'https://github.com/Ahmadou44/mecanolink';
 const KEY = 'mecanolink.v1';
+const THEME_KEY = 'mecanolink.theme';
+
+/* ---------------- thèmes ---------------- */
+const THEMES = [
+  { id: 'auto', name: 'Automatique', desc: 'Suit votre appareil', swatch: ['#0d0e10', '#e8e8d8', '#ff8a1f'] },
+  { id: 'garage', name: 'Garage', desc: 'Charbon chaud & orange', swatch: ['#0d0e10', '#ff8a1f', '#ffc04a'] },
+  { id: 'neon', name: 'Néon', desc: 'Noir forêt & chartreuse', swatch: ['#0c1202', '#bffa00', '#fbff85'] },
+  { id: 'dune', name: 'Dune', desc: 'Blanc cassé & lime', swatch: ['#e8e8d8', '#d4ff00', '#5f6b00'] },
+  { id: 'lavender', name: 'Lavande', desc: 'Rose poudré & prune', swatch: ['#c4b5c0', '#33162d', '#7a3569'] },
+  { id: 'ocean', name: 'Océan', desc: 'Bleu doux & encre', swatch: ['#8fa4d8', '#0f1c46', '#1d3a8f'] },
+];
+const themeChoice = () => localStorage.getItem(THEME_KEY) || 'auto';
+const resolveTheme = (id) => (id === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'dune' : 'garage') : id);
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function applyTheme(id, { persist = false } = {}) {
+  if (persist) { localStorage.setItem(THEME_KEY, id); }
+  const resolved = resolveTheme(id);
+  document.documentElement.dataset.theme = resolved;
+  const meta = $('#metaThemeColor');
+  if (meta) meta.setAttribute('content', cssVar('--meta') || '#0d0e10');
+}
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => { if (themeChoice() === 'auto') applyTheme('auto'); });
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -95,7 +117,7 @@ function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const wrap = document.createElement('div');
   wrap.className = 'confetti';
-  const colors = ['#ff8a1f', '#ffc04a', '#35d39a', '#60a5fa', '#ff6b6b'];
+  const colors = [cssVar('--accent-fill'), cssVar('--accent-fill-2'), cssVar('--green'), cssVar('--blue'), cssVar('--red')];
   for (let i = 0; i < 70; i++) {
     const bit = document.createElement('i');
     bit.style.left = `${Math.random() * 100}%`;
@@ -131,7 +153,7 @@ function radarCard() {
   return `<div class="radar">
     <div class="radar-top"><h3>Radar d’entretien</h3><span>${esc(vehicle.brand)} ${esc(vehicle.model)} · ${vehicle.km.toLocaleString('fr-FR')} ${esc(t('km'))}</span></div>
     <div class="radar-list">${items.map((item) => {
-      const colors = { due: '#ff6b6b', soon: '#ffc04a', ok: '#35d39a' };
+      const colors = { due: cssVar('--red'), soon: cssVar('--amber'), ok: cssVar('--green') };
       const pct = Math.max(5, Math.round((1 - item.ratio) * 100));
       return `<div class="radar-item">
         <div class="ring" style="--ring-color:${colors[item.status]};--pct:${pct}"><span>${pct}%</span></div>
@@ -202,31 +224,30 @@ function viewGarage() {
   const v = activeVehicle();
   const items = maintenanceFor(v);
   return `<section class="section" style="margin-top:14px">
-    <div class="section-head"><h2>Mon garage</h2><p>${VEHICLES.length} véhicules</p></div>
-    ${VEHICLES.map((veh) => `<article class="vehicle-card ${veh.id === v.id ? 'active' : ''}" style="--vehicle-color:${veh.color}">
-      <div class="row"><div><div class="vehicle-name">${esc(veh.brand)} ${esc(veh.model)} ${veh.year}</div><div class="vehicle-sub">${esc(veh.engine)} · ${esc(veh.spec)} · ${esc(veh.role)}</div></div>
-        ${veh.id === v.id ? '<span class="status ok">Actif</span>' : `<button class="btn sm" type="button" data-action="select-vehicle" data-id="${veh.id}">Choisir</button>`}</div>
-      <div class="mileage"><label for="km-${veh.id}" style="font-size:10px;color:var(--muted)">Kilométrage</label><input id="km-${veh.id}" type="number" min="0" step="500" value="${veh.km}" data-km="${veh.id}"><span style="font-size:10px;color:var(--muted)">${esc(t('km'))}</span></div>
-      ${veh.id === v.id ? `<div class="timeline">${items.map((it) => `<div class="timeline-item" style="--dot:${it.status === 'due' ? '#ff6b6b' : it.status === 'soon' ? '#ffc04a' : '#35d39a'}">${esc(it.label)} · <strong>${it.remaining.toLocaleString('fr-FR')} ${esc(t('km'))}</strong></div>`).join('')}</div>` : ''}
-    </article>`).join('')}
-    <div class="list-card"><h3>État du véhicule</h3><p>Un score indicatif calculé à partir des intervalles d’entretien et du kilométrage. Modifiez le kilométrage pour voir le radar réagir.</p></div>
-  </section>`;
+      <div class="section-head"><h2>Mon garage</h2><p>${VEHICLES.length} véhicule(s)</p></div>
+      ${VEHICLES.map((veh) => `<article class="vehicle-card ${veh.id === v.id ? 'active' : ''}" style="--vehicle-color:${esc(veh.color)}">
+        <div class="row"><div><h3 class="vehicle-name" style="margin:0">${esc(veh.brand)} ${esc(veh.model)} ${veh.year}</h3><p class="vehicle-sub">${esc(veh.engine)} · ${esc(veh.spec)} · ${esc(veh.fuel)} · ${esc(veh.role)}</p></div>
+        <button class="btn sm ${veh.id === v.id ? '' : 'primary'}" type="button" data-action="select-vehicle" data-id="${veh.id}">${veh.id === v.id ? 'Actif' : 'Utiliser'}</button></div>
+        <div class="divider"></div>
+        <div class="row"><span style="font-size:11px;color:var(--muted)">Kilométrage</span><span class="mileage"><input type="number" min="0" step="500" value="${veh.km}" data-km="${veh.id}" aria-label="Kilométrage ${esc(veh.brand)} ${esc(veh.model)}"> km</span></div>
+        ${veh.id === v.id ? `<div class="timeline">${items.map((it) => `<div class="timeline-item" style="--dot:${it.status === 'due' ? cssVar('--red') : it.status === 'soon' ? cssVar('--amber') : cssVar('--green')}">${esc(it.label)} · <strong>${it.remaining.toLocaleString('fr-FR')} ${esc(t('km'))}</strong></div>`).join('')}</div>` : ''}
+      </article>`).join('')}
+      <div class="list-card"><h3>Conseil d’entretien</h3><p style="margin-top:6px">Le radar calcule les échéances à partir du kilométrage saisi et des intervals constructeur (démo).</p></div>
+    </section>`;
 }
 function viewOrders() {
   const orders = [...state.orders].reverse();
-  if (!orders.length) {
-    orders.push({ ref: 'ML-DEMO01', date: '12/11/2026', items: [{ id: 'p04', qty: 1 }, { id: 'p01', qty: 1 }], total: 23000, city: 'dakar', status: 'Livrée', paid: 'Orange Money' });
-  }
   return `<section class="section" style="margin-top:14px">
-    <div class="section-head"><h2>Commandes</h2><p>suivi & réachat</p></div>
-    ${orders.map((o) => `<article class="list-card">
-      <div class="row"><div><h3>${esc(o.ref)}</h3><p>${esc(o.date)} · ${esc(CITIES.find((c) => c.id === o.city)?.name ?? o.city)} · ${esc(o.paid ?? '')}</p></div><span class="status ${o.status === 'Livrée' ? 'ok' : 'soon'}">${esc(o.status)}</span></div>
-      <div class="divider"></div>
-      ${o.items.map((it) => { const p = findPart(it.id); return p ? `<div class="kv"><span>${esc(p.name)} ×${it.qty}</span><strong>${price(p.price * it.qty)}</strong></div>` : ''; }).join('')}
-      <div class="kv"><span>Total payé</span><strong>${price(o.total)}</strong></div>
-      <button class="btn sm full" style="margin-top:9px" type="button" data-action="reorder" data-ref="${esc(o.ref)}">Commander à nouveau</button>
-    </article>`).join('')}
-  </section>`;
+      <div class="section-head"><h2>Mes commandes</h2><p>${orders.length} commande(s)</p></div>
+      ${orders.length ? orders.map((o) => `<article class="list-card">
+        <div class="row"><h3 style="margin:0">${esc(o.ref)}</h3><span class="status ${o.status === 'En préparation' ? 'soon' : 'ok'}">${esc(o.status)}</span></div>
+        <p style="margin-top:5px">${esc(o.date)} · ${esc(o.paid)} · ${esc(CITIES.find((c) => c.id === o.city)?.name ?? '')}</p>
+        <div class="divider"></div>
+        ${o.items.map((it) => { const p = findPart(it.id); return p ? `<div class="kv"><span>${esc(p.name)} ×${it.qty}</span><strong>${price(p.price * it.qty)}</strong></div>` : ''; }).join('')}
+        <div class="kv"><span>Total payé</span><strong>${price(o.total)}</strong></div>
+        <button class="btn sm full" style="margin-top:9px" type="button" data-action="reorder" data-ref="${esc(o.ref)}">Commander à nouveau</button>
+      </article>`).join('') : `<div class="empty">${icon('truck')}<p>Aucune commande pour l’instant. Vos commandes simulées apparaîtront ici.</p></div>`}
+    </section>`;
 }
 function viewProfile() {
   return `<section class="section" style="margin-top:14px">
@@ -236,6 +257,7 @@ function viewProfile() {
       <div class="kv"><span>Langue</span><button class="link-btn" type="button" data-action="lang">${state.lang === 'fr' ? 'Français' : 'English'} ↔</button></div>
       <div class="kv"><span>Ville de livraison</span><button class="link-btn" type="button" data-action="open-city">${esc(CITIES.find((c) => c.id === state.city)?.name ?? '')} ▾</button></div>
       <div class="kv"><span>Paiement par défaut</span><button class="link-btn" type="button" data-action="open-cart">${esc(PAYMENTS.find((p) => p.id === state.payment)?.name ?? '')} ▾</button></div>
+      <div class="kv"><span>Thème</span><button class="link-btn" type="button" data-action="open-theme">${esc(THEMES.find((th) => th.id === resolveTheme(themeChoice()))?.name ?? '')} ▾</button></div>
     </div>
     <div class="list-card"><h3>À propos de cette démo</h3><p style="margin-top:6px">Catalogue, prix, garages et paiements sont fictifs. Aucune transaction réelle n’est effectuée. Les données restent dans votre navigateur.</p>
       <div class="divider"></div>
@@ -277,6 +299,18 @@ function sheetCities() {
     ${CITIES.map((c) => `<button class="list-card" style="width:100%;text-align:left" type="button" data-action="select-city" data-id="${c.id}">
       <div class="row"><div><h3>${esc(c.name)}</h3><p>Livraison ${price(c.delivery)} · ${esc(c.eta)}</p></div>${c.id === state.city ? '<span class="status ok">Actuelle</span>' : ''}</div>
     </button>`).join('')}`);
+}
+function sheetTheme() {
+  const current = themeChoice();
+  openSheet(`${sheetHead('Thème & couleurs', 'L’accent suit chaque thème')}
+    <div class="theme-grid">
+      ${THEMES.map((th) => `<button class="theme-opt ${current === th.id ? 'active' : ''}" type="button" data-action="select-theme" data-id="${th.id}" aria-label="Thème ${esc(th.name)}">
+        <span class="theme-swatch" aria-hidden="true">${th.swatch.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
+        <strong>${esc(th.name)}</strong>
+        <small>${esc(th.desc)}</small>
+        ${current === th.id ? icon('check', 'check') : ''}
+      </button>`).join('')}
+    </div>`);
 }
 function sheetFavorites() {
   const parts = state.favorites.map(findPart).filter(Boolean);
@@ -425,6 +459,8 @@ document.addEventListener('click', (event) => {
     case 'open-sos': sheetSos(); break;
     case 'open-vehicles': sheetVehicles(); break;
     case 'open-city': sheetCities(); break;
+    case 'open-theme': sheetTheme(); break;
+    case 'select-theme': applyTheme(id, { persist: true }); render(); sheetTheme(); toast(`Thème : ${THEMES.find((th) => th.id === id)?.name ?? id}`); break;
     case 'open-favorites': sheetFavorites(); break;
     case 'open-part': sheetPart(id); break;
     case 'select-vehicle': state.vehicleId = id; save(); closeSheet(); render(); toast('Véhicule mis à jour'); break;
@@ -490,4 +526,5 @@ window.addEventListener('beforeinstallprompt', (event) => {
   if (!state.installDismissed) $('#installBanner').hidden = false;
 });
 
+applyTheme(themeChoice());
 render();
