@@ -14,7 +14,7 @@ html.motion-ready .hero::before {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(112deg, transparent 32%, rgba(255, 192, 74, .13) 48%, transparent 64%);
+  background: linear-gradient(112deg, transparent 32%, var(--accent-soft) 48%, transparent 64%);
   transform: translateX(-120%);
   animation: ml-sweep 7s var(--motion-ease) infinite;
 }
@@ -42,7 +42,7 @@ html.motion-ready .add-btn.bump { animation: ml-bump .42s var(--motion-ease); }
 html.motion-ready .radar-item .ring { animation: ml-ring .7s var(--motion-ease) both; animation-delay: calc(var(--m-i, 0) * 90ms); }
 @keyframes ml-ring { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
 html.motion-ready .chip.active { animation: ml-chip 2.6s ease-in-out infinite; }
-@keyframes ml-chip { 50% { box-shadow: 0 0 0 4px rgba(255, 138, 31, .09); } }
+@keyframes ml-chip { 50% { box-shadow: 0 0 0 4px var(--accent-soft); } }
 html.motion-ready .bottom-nav button.active svg { animation: ml-pop .4s var(--motion-ease); }
 html.motion-ready .stat strong { font-variant-numeric: tabular-nums; }
 
