@@ -224,30 +224,31 @@ function viewGarage() {
   const v = activeVehicle();
   const items = maintenanceFor(v);
   return `<section class="section" style="margin-top:14px">
-      <div class="section-head"><h2>Mon garage</h2><p>${VEHICLES.length} véhicule(s)</p></div>
-      ${VEHICLES.map((veh) => `<article class="vehicle-card ${veh.id === v.id ? 'active' : ''}" style="--vehicle-color:${esc(veh.color)}">
-        <div class="row"><div><h3 class="vehicle-name" style="margin:0">${esc(veh.brand)} ${esc(veh.model)} ${veh.year}</h3><p class="vehicle-sub">${esc(veh.engine)} · ${esc(veh.spec)} · ${esc(veh.fuel)} · ${esc(veh.role)}</p></div>
-        <button class="btn sm ${veh.id === v.id ? '' : 'primary'}" type="button" data-action="select-vehicle" data-id="${veh.id}">${veh.id === v.id ? 'Actif' : 'Utiliser'}</button></div>
-        <div class="divider"></div>
-        <div class="row"><span style="font-size:11px;color:var(--muted)">Kilométrage</span><span class="mileage"><input type="number" min="0" step="500" value="${veh.km}" data-km="${veh.id}" aria-label="Kilométrage ${esc(veh.brand)} ${esc(veh.model)}"> km</span></div>
-        ${veh.id === v.id ? `<div class="timeline">${items.map((it) => `<div class="timeline-item" style="--dot:${it.status === 'due' ? cssVar('--red') : it.status === 'soon' ? cssVar('--amber') : cssVar('--green')}">${esc(it.label)} · <strong>${it.remaining.toLocaleString('fr-FR')} ${esc(t('km'))}</strong></div>`).join('')}</div>` : ''}
-      </article>`).join('')}
-      <div class="list-card"><h3>Conseil d’entretien</h3><p style="margin-top:6px">Le radar calcule les échéances à partir du kilométrage saisi et des intervals constructeur (démo).</p></div>
-    </section>`;
+    <div class="section-head"><h2>Mon garage</h2><p>${VEHICLES.length} véhicules</p></div>
+    ${VEHICLES.map((veh) => `<article class="vehicle-card ${veh.id === v.id ? 'active' : ''}" style="--vehicle-color:${veh.color}">
+      <div class="row"><div><div class="vehicle-name">${esc(veh.brand)} ${esc(veh.model)} ${veh.year}</div><div class="vehicle-sub">${esc(veh.engine)} · ${esc(veh.spec)} · ${esc(veh.role)}</div></div>
+        ${veh.id === v.id ? '<span class="status ok">Actif</span>' : `<button class="btn sm" type="button" data-action="select-vehicle" data-id="${veh.id}">Choisir</button>`}</div>
+      <div class="mileage"><label for="km-${veh.id}" style="font-size:10px;color:var(--muted)">Kilométrage</label><input id="km-${veh.id}" type="number" min="0" step="500" value="${veh.km}" data-km="${veh.id}"><span style="font-size:10px;color:var(--muted)">${esc(t('km'))}</span></div>
+      ${veh.id === v.id ? `<div class="timeline">${items.map((it) => `<div class="timeline-item" style="--dot:${it.status === 'due' ? cssVar('--red') : it.status === 'soon' ? cssVar('--amber') : cssVar('--green')}">${esc(it.label)} · <strong>${it.remaining.toLocaleString('fr-FR')} ${esc(t('km'))}</strong></div>`).join('')}</div>` : ''}
+    </article>`).join('')}
+    <div class="list-card"><h3>État du véhicule</h3><p>Un score indicatif calculé à partir des intervalles d’entretien et du kilométrage. Modifiez le kilométrage pour voir le radar réagir.</p></div>
+  </section>`;
 }
 function viewOrders() {
   const orders = [...state.orders].reverse();
+  if (!orders.length) {
+    orders.push({ ref: 'ML-DEMO01', date: '12/11/2026', items: [{ id: 'p04', qty: 1 }, { id: 'p01', qty: 1 }], total: 23000, city: 'dakar', status: 'Livrée', paid: 'Orange Money' });
+  }
   return `<section class="section" style="margin-top:14px">
-      <div class="section-head"><h2>Mes commandes</h2><p>${orders.length} commande(s)</p></div>
-      ${orders.length ? orders.map((o) => `<article class="list-card">
-        <div class="row"><h3 style="margin:0">${esc(o.ref)}</h3><span class="status ${o.status === 'En préparation' ? 'soon' : 'ok'}">${esc(o.status)}</span></div>
-        <p style="margin-top:5px">${esc(o.date)} · ${esc(o.paid)} · ${esc(CITIES.find((c) => c.id === o.city)?.name ?? '')}</p>
-        <div class="divider"></div>
-        ${o.items.map((it) => { const p = findPart(it.id); return p ? `<div class="kv"><span>${esc(p.name)} ×${it.qty}</span><strong>${price(p.price * it.qty)}</strong></div>` : ''; }).join('')}
-        <div class="kv"><span>Total payé</span><strong>${price(o.total)}</strong></div>
-        <button class="btn sm full" style="margin-top:9px" type="button" data-action="reorder" data-ref="${esc(o.ref)}">Commander à nouveau</button>
-      </article>`).join('') : `<div class="empty">${icon('truck')}<p>Aucune commande pour l’instant. Vos commandes simulées apparaîtront ici.</p></div>`}
-    </section>`;
+    <div class="section-head"><h2>Commandes</h2><p>suivi & réachat</p></div>
+    ${orders.map((o) => `<article class="list-card">
+      <div class="row"><div><h3>${esc(o.ref)}</h3><p>${esc(o.date)} · ${esc(CITIES.find((c) => c.id === o.city)?.name ?? o.city)} · ${esc(o.paid ?? '')}</p></div><span class="status ${o.status === 'Livrée' ? 'ok' : 'soon'}">${esc(o.status)}</span></div>
+      <div class="divider"></div>
+      ${o.items.map((it) => { const p = findPart(it.id); return p ? `<div class="kv"><span>${esc(p.name)} ×${it.qty}</span><strong>${price(p.price * it.qty)}</strong></div>` : ''; }).join('')}
+      <div class="kv"><span>Total payé</span><strong>${price(o.total)}</strong></div>
+      <button class="btn sm full" style="margin-top:9px" type="button" data-action="reorder" data-ref="${esc(o.ref)}">Commander à nouveau</button>
+    </article>`).join('')}
+  </section>`;
 }
 function viewProfile() {
   return `<section class="section" style="margin-top:14px">
